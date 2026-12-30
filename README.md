@@ -1,59 +1,56 @@
-# Get secrets from Azure Keyvault
+# Get secrets from Azure Key Vault
 
-Simple GitHub Action to fetch secrets from azure keyvault and save it as runtime env variables.  
+GitHub Action that fetches Azure Key Vault secrets and exports them as runtime environment variables.
 
 ## Inputs
 
-- `keyvault-name` - Github Token or Pat Token (Required)
-- `secret-names` - Secret names. pass single or multiple names with comma seperated values (Optional)
-- `secreat-name-pattern` - secret name patter for eg, to retrive tokens with name config* pass value 'config' (Optional)
+- `keyvault-name` - Azure Key Vault name (required).
+- `secret-names` - Comma-separated secret names (optional).
+- `secreat-name-pattern` - Export enabled secrets whose names contain this text (optional).
 
-Note: Please login to azure with azure/login@v2 action first.
+Authenticate Azure before running this action, for example with `azure/login@v2`.
 
-## Example
+If neither `secret-names` nor `secreat-name-pattern` is provided, all enabled secrets are exported. Secret names are trimmed and duplicates are ignored.
 
-If you want to fetch all secrets
+## Examples
 
-```yml
+Fetch all enabled secrets:
 
+```yaml
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    
+
     steps:
-    - name: Checkout
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - uses: azure/login@v2
-      with:
-        creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-    - uses: vinayaja/keyvault-secrets@v1.0.1
-      with:
-        keyvault-name: 'githubtest-vault'
-        secret-names: 'testsecret,tester'
-        
+      - uses: vinayaja/keyvault-secrets@v1
+        with:
+          keyvault-name: "githubtest-vault"
 ```
-If you want to fetch multiple secrets:
 
-```yml
+Fetch selected secrets:
 
-- uses: vinayaja/keyvault-secrets@v1.0.1
+```yaml
+- uses: vinayaja/keyvault-secrets@v1
   with:
-    keyvault-name: 'githubtest-vault'
-    secret-names: 'testsecret,tester'
+    keyvault-name: "githubtest-vault"
+    secret-names: "testsecret,tester"
 ```
 
-If you want to fetch secrets with pattern in name:
+Fetch secrets whose names contain `config`:
 
-```yml
-
-- uses: vinayaja/keyvault-secrets@v1.0.1
+```yaml
+- uses: vinayaja/keyvault-secrets@v1
   with:
-    keyvault-name: 'githubtest-vault'
-    secreat-name-pattern: 'config'
+    keyvault-name: "githubtest-vault"
+    secreat-name-pattern: "config"
 ```
 
-### Output of this action
+## Runtime
 
-![alt text](image-1.png)
+The action runs on GitHub Actions' `node24` runtime.

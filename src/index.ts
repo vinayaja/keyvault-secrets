@@ -3,30 +3,34 @@ import { DefaultAzureCredential } from "@azure/identity";
 import { SecretClient } from "@azure/keyvault-secrets";
 
 export async function run() {
-    const keyvaultName = getInput("keyvault-name");
-    const secretNames = getInput("secret-names")
-    const secretNamePattern = getInput("secreat-name-pattern")
+    const keyvaultName = getInput("keyvault-name").trim();
+    const secretNames = getInput("secret-names").trim();
+    const secretNamePattern = getInput("secreat-name-pattern").trim();
 
     try{
+        if (!keyvaultName) {
+            throw new Error("keyvault-name is required");
+        }
+
         const credential = new DefaultAzureCredential();
         const url = `https://${keyvaultName}.vault.azure.net`;
 
         const client = new SecretClient(url, credential);
         
-        if((secretNames == '') && (secretNamePattern == ''))
+        if (!secretNames && !secretNamePattern)
         {
         console.log(`Getting all secrets from ${keyvaultName}`);
         for await (const secretProperties of client.listPropertiesOfSecrets()) {
             if (secretProperties.enabled) {
               const secret = await client.getSecret(secretProperties.name);
-              const secretValue = secret.value || '';
+              const secretValue = secret.value ?? '';
               setSecret(secretValue);
               exportVariable(secretProperties.name,secretValue);
             }
           }
         };
 
-        if(secretNamePattern != '')
+        if(secretNamePattern)
         {
             console.log(`Getting all secrets from ${keyvaultName} for pattern ${secretNamePattern}`);
             for await (const secretProperties of client.listPropertiesOfSecrets()) {
@@ -34,7 +38,7 @@ export async function run() {
                     if(secretProperties.name.includes(secretNamePattern))
                     {
                         const secret = await client.getSecret(secretProperties.name);
-                        const secretValue = secret.value || '';
+                        const secretValue = secret.value ?? '';
                         setSecret(secretValue);
                         exportVariable(secretProperties.name,secretValue);            
                     }
@@ -42,15 +46,15 @@ export async function run() {
             }
         };
 
-        if(secretNames != '')
+        if(secretNames)
         {
-            const allSecretName = secretNames.split(',');
+            const allSecretName = [...new Set(secretNames.split(',').map(name => name.trim()).filter(Boolean))];
             
-            for(var secretName of allSecretName)
+            for(const secretName of allSecretName)
             {
                 console.log(`Getting secret from ${keyvaultName} for name ${secretName}`);
                 const secret = await client.getSecret(secretName);
-                const secretValue = secret.value || '';
+                const secretValue = secret.value ?? '';
                 setSecret(secretValue);
                 exportVariable(secretName,secretValue);
             };
